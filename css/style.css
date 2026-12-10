@@ -12,8 +12,10 @@
   --red: #c41f2b;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  --font: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
-  --serif: Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  /* 日本語は総称の sans-serif のみ（Windows では Noto Sans JP になる前提） */
+  --font: sans-serif;
+  /* 英字タイトル用。欧文フォントにない日本語は sans-serif で表示される */
+  --serif: Georgia, "Times New Roman", sans-serif;
 }
 
 * { box-sizing: border-box; }
