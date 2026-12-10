@@ -111,6 +111,16 @@ export class Klondike extends Game {
       this.tableaus.every((t) => t.cards.every((c) => c.faceUp)) && !this.isWon();
   }
 
+  progress() {
+    return [
+      this.cardCount(this.foundations),
+      -this.faceDownCount(this.tableaus),
+      -(this.stock.cards.length + this.waste.cards.length),
+    ];
+  }
+  // 周回無制限なら周回数は局面の違いにならない
+  searchKey() { return this.maxRedeals === Infinity ? '' : String(this.redeals); }
+
   saveExtra() { return { redeals: this.redeals }; }
   loadExtra(e) { this.redeals = e.redeals; }
 }

@@ -86,16 +86,27 @@ export class Spider extends Game {
 
   normalize() {
     for (const t of this.tableaus) {
-      const n = t.cards.length;
-      if (n >= 13 && t.cards[n - 13].rank === 13 && this.isRun(t.cards, n - 13)) {
-        const f = this.foundations.find((f) => !f.cards.length);
-        const run = t.cards.splice(n - 13).reverse(); // K が上に見えるように
-        f.cards.push(...run);
-      }
       const top = this.top(t);
       if (top && !top.faceUp) top.faceUp = true;
     }
   }
 
+  /** K→A がそろった列を、列に重ねた後で上がりの場へ移す（A から1枚ずつ） */
+  followUp() {
+    for (const t of this.tableaus) {
+      const n = t.cards.length;
+      if (n >= 13 && t.cards[n - 13].rank === 13 && this.isRun(t.cards, n - 13)) {
+        const f = this.foundations.find((f) => !f.cards.length);
+        for (let k = 0; k < 13; k++) this.moveCards(t, t.cards.length - 1, f);
+        return true;
+      }
+    }
+    return false;
+  }
+
   isWon() { return this.foundations.every((f) => f.cards.length === 13); }
+
+  progress() {
+    return [this.cardCount(this.foundations), -this.faceDownCount(this.tableaus), -this.stock.cards.length];
+  }
 }

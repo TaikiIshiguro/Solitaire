@@ -60,6 +60,17 @@ export class FreeCell extends Game {
 
   isWon() { return this.foundations.every((f) => f.cards.length === 13); }
 
+  progress() { return [this.cardCount(this.foundations)]; }
+  // フリーセル・空き列の位置の違いは同一局面とみなす
+  stateKey() {
+    const ids = (p) => p.cards.map((c) => c.id).join(',');
+    return [
+      this.cells.map(ids).sort().join(';'),
+      this.foundations.map(ids).join(';'),
+      this.tableaus.map(ids).sort().join(';'),
+    ].join('|');
+  }
+
   canAutoComplete() {
     if (this.isWon()) return false;
     // 全列が上から下へ降順に並んでいれば、残りは順に組札へ送れる

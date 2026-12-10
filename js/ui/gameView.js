@@ -58,6 +58,7 @@ export function showGame(root, G) {
       tick = setInterval(updateTime, 1000);
     },
     onWin,
+    onGameOver,
     onMessage: toast,
   });
   table.autoFoundation = store.getPref('autoFoundation', true);
@@ -132,6 +133,25 @@ export function showGame(root, G) {
     });
     if (v === 'new') newGame();
     else if (v === 'home') location.hash = '#/';
+  }
+
+  /** 元に戻さない限りクリアできない状態になったとき（記録はまだ確定しない） */
+  async function onGameOver() {
+    if (document.querySelector('.modal-back')) return;
+    const v = await modal({
+      title: 'ゲームオーバー',
+      className: 'gameover',
+      content: `
+        <p>これ以上クリアに近づく手がありません。</p>
+        <p class="note">「元に戻す」で前の状態に戻って、続きをプレイすることもできます。新しいゲームを始めると、このゲームは負けとして記録されます。</p>`,
+      buttons: [
+        { label: '盤面を見る', value: null },
+        { label: '元に戻す', value: 'undo' },
+        { label: '新しいゲーム', value: 'new', primary: true },
+      ],
+    });
+    if (v === 'undo') table.undo();
+    else if (v === 'new') newGame();
   }
 
   async function confirmAbandon(action) {

@@ -30,6 +30,7 @@ export class Pyramid extends Game {
     this.discard = this.addPile('discard', 'discard', { label: '' });
     this.deal(deck, this.stock, deck.length, false);
     this.recycles = 0;
+    this.pending = null;
   }
 
   get maxRecycles() { return this.opts.passes === 'inf' ? Infinity : Number(this.opts.passes) - 1; }
@@ -74,10 +75,18 @@ export class Pyramid extends Game {
     const top = this.top(t);
     return !!top && this.isFree(t) && top.rank + c.rank === 13;
   }
+  /** ペアは一度相手のカードに重ねてから、後続処理で捨て札へ移す */
   drop(p, i, t) {
     this.sel = [];
-    if (t !== this.discard) this.moveCards(t, t.cards.length - 1, this.discard);
-    this.moveCards(p, i, this.discard);
+    this.moveCards(p, i, t);
+    if (t !== this.discard) this.pending = t.id;
+  }
+  followUp() {
+    if (!this.pending) return false;
+    const t = this.piles.find((p) => p.id === this.pending);
+    this.pending = null;
+    this.moveCards(t, t.cards.length - 2, this.discard);
+    return true;
   }
   findTarget() { return null; }
 
@@ -127,6 +136,9 @@ export class Pyramid extends Game {
     return !(this.waste.cards.length && this.recycles < this.maxRecycles);
   }
 
-  saveExtra() { return { recycles: this.recycles }; }
-  loadExtra(e) { this.recycles = e.recycles; }
+  saveExtra() { return { recycles: this.recycles, pending: this.pending }; }
+  loadExtra(e) {
+    this.recycles = e.recycles;
+    this.pending = e.pending;
+  }
 }

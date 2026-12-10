@@ -208,7 +208,7 @@ button { font-family: inherit; }
   width: var(--cw);
   height: var(--ch);
   border-radius: calc(var(--cw) * .075);
-  transition: transform .22s cubic-bezier(.2, .7, .3, 1), box-shadow .15s;
+  transition: transform .38s cubic-bezier(.3, .7, .3, 1), box-shadow .15s;
   box-shadow: 0 1px 1px rgba(0, 0, 0, .35), 0 2px 5px rgba(0, 0, 0, .22);
   cursor: pointer;
   will-change: transform;
@@ -421,6 +421,7 @@ button { font-family: inherit; }
 .win-stats dt { color: #6a5a3c; }
 .win-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rule-note { font-size: .8rem; color: #6a5a3c; }
+.modal.gameover h2 { color: #8a2a12; }
 
 /* ---------- トースト ---------- */
 .toast {
@@ -460,6 +461,5 @@ button { font-family: inherit; }
   .tool svg { width: 18px; height: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card { transition-duration: .01s; }
   .modal, .modal-back { animation: none; }
 }

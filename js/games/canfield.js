@@ -106,15 +106,26 @@ export class Canfield extends Game {
   }
 
   normalize() {
-    // 空いた列には予備札から自動補充
-    for (const t of this.tableaus) {
-      if (!t.cards.length && this.reserve.cards.length) {
-        this.moveCards(this.reserve, this.reserve.cards.length - 1, t, true);
-      }
-    }
     const r = this.top(this.reserve);
     if (r) r.faceUp = true;
   }
+
+  /** 空いた列には、移動が終わってから予備札を自動補充 */
+  followUp() {
+    const t = this.tableaus.find((t) => !t.cards.length);
+    if (!t || !this.reserve.cards.length) return false;
+    this.moveCards(this.reserve, this.reserve.cards.length - 1, t, true);
+    return true;
+  }
+
+  progress() {
+    return [
+      this.cardCount(this.foundations),
+      -this.reserve.cards.length,
+      -(this.stock.cards.length + this.waste.cards.length),
+    ];
+  }
+  searchKey() { return this.maxRedeals === Infinity ? '' : String(this.redeals); }
 
   isWon() { return this.foundations.every((f) => f.cards.length === 13); }
 

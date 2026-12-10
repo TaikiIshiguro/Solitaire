@@ -25,6 +25,7 @@ export class Couple extends Game {
     this.stock = this.addPile('stock', 'stock', { label: '詰' });
     this.discard = this.addPile('discard', 'discard');
     this.deal(deck, this.stock, deck.length, false);
+    this.pending = null;
   }
 
   layout(W, H) {
@@ -57,21 +58,34 @@ export class Couple extends Game {
     return this.grid.slice(firstEmpty).some((p) => p.cards.length);
   }
 
+  /** 残りのカードを左上から順に詰め（1枚ずつ）、空いた場所に山札から補充する */
   consolidate() {
-    const rest = this.grid.filter((p) => p.cards.length).map((p) => p.cards.pop());
-    this.grid.forEach((p, k) => {
-      if (k < rest.length) p.cards.push(rest[k]);
-      else if (this.stock.cards.length) this.moveCards(this.stock, this.stock.cards.length - 1, p, true);
+    const src = this.grid.filter((p) => p.cards.length);
+    src.forEach((p, k) => {
+      if (p !== this.grid[k]) this.moveCards(p, 0, this.grid[k]);
     });
+    for (let k = src.length; k < 25 && this.stock.cards.length; k++) {
+      this.moveCards(this.stock, this.stock.cards.length - 1, this.grid[k], true);
+    }
   }
 
   canDrag(p, i) { return p.kind === 'slot' && i === 0; }
   canDrop(p, i, t) { return t.kind === 'slot' && this.pairable(p, t); }
+  /** ペアは一度相手のカードに重ねてから、後続処理で捨て札へ移す */
   drop(p, i, t) {
     this.sel = [];
-    this.moveCards(t, 0, this.discard);
-    this.moveCards(p, 0, this.discard);
+    this.moveCards(p, 0, t);
+    this.pending = t.id;
   }
+  followUp() {
+    if (!this.pending) return false;
+    const t = this.piles.find((p) => p.id === this.pending);
+    this.pending = null;
+    this.moveCards(t, 0, this.discard);
+    return true;
+  }
+  saveExtra() { return { pending: this.pending }; }
+  loadExtra(e) { this.pending = e.pending; }
   findTarget() { return null; }
 
   tap(p, i) {

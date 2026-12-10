@@ -1,4 +1,8 @@
 import { Game } from '../core/game.js';
+import { makeDeck } from '../core/cards.js';
+
+// 標準ルールでは10を使わない（A〜9の合計180が15の倍数になり、すべて取り除ける）
+const TOTAL = 48;
 
 export class FourLeaf extends Game {
   static id = 'fourleaf';
@@ -14,6 +18,10 @@ export class FourLeaf extends Game {
       ],
     },
   ];
+
+  createCards() {
+    return makeDeck().filter((c) => c.rank !== 10);
+  }
 
   setup(deck) {
     this.grid = [];
@@ -65,9 +73,18 @@ export class FourLeaf extends Game {
       this.moveCards(p, 0, this.discard);
     }
     this.sel = [];
+  }
+
+  /** 取り除いた後、空いた場所へ山札から1枚ずつ補充 */
+  followUp() {
+    let moved = false;
     for (const p of this.grid) {
-      if (!p.cards.length && this.stock.cards.length) this.moveCards(this.stock, this.stock.cards.length - 1, p, true);
+      if (!p.cards.length && this.stock.cards.length) {
+        this.moveCards(this.stock, this.stock.cards.length - 1, p, true);
+        moved = true;
+      }
     }
+    return moved;
   }
 
   canDrag() { return false; }
@@ -89,7 +106,7 @@ export class FourLeaf extends Game {
     return 'ui';
   }
 
-  isWon() { return this.discard.cards.length === 52; }
+  isWon() { return this.discard.cards.length === TOTAL; }
 
   isStuck() {
     if (this.isWon()) return false;

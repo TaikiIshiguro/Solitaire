@@ -15,6 +15,7 @@ export class Game {
     this.opts = opts;
     this.piles = [];
     this.sel = [];
+    this.moveLog = [];
     this.notify = () => {};
     this.cw = 60;
     this.ch = 84;
@@ -50,11 +51,39 @@ export class Game {
   pileOf(card) { return this.piles.find((p) => p.cards.includes(card)); }
 
   // ---------- 操作 ----------
+  /** カードを移動する。1回の呼び出しで動いたカードは同時に動き、呼び出しごとに順に動く */
   moveCards(from, i, to, faceUp) {
     const cs = from.cards.splice(i);
     if (faceUp !== undefined) cs.forEach((c) => (c.faceUp = faceUp));
     to.cards.push(...cs);
+    if (cs.length) this.moveLog.push(cs);
   }
+  takeMoveLog() {
+    const l = this.moveLog;
+    this.moveLog = [];
+    return l;
+  }
+
+  // ---------- 状態の保存・復元（Undo・手詰まり探索で使用） ----------
+  saveState() {
+    return { piles: this.piles.map((p) => p.cards.map((c) => [c, c.faceUp])), extra: this.saveExtra() };
+  }
+  loadState(s) {
+    this.piles.forEach((p, i) => {
+      p.cards = s.piles[i].map(([c, f]) => {
+        c.faceUp = f;
+        return c;
+      });
+    });
+    this.loadExtra(s.extra);
+    this.sel = [];
+  }
+  /** 手詰まり探索で同一局面を判定するためのキー */
+  stateKey() {
+    return this.piles.map((p) => p.cards.map((c) => (c.faceUp ? c.id : '#' + c.id)).join(',')).join('|') +
+      '/' + this.searchKey();
+  }
+  searchKey() { return JSON.stringify(this.saveExtra()); }
 
   canDrag() { return false; }
   canDrop() { return false; }
@@ -63,9 +92,93 @@ export class Game {
   tap() { return false; }
   /** 操作後の整形（表返しなど）。Table が状態変更後に呼ぶ */
   normalize() {}
+  /** 操作に続いて自動で起こる動き（1段階分）。動きがあれば true。モーション終了ごとに繰り返し呼ばれる */
+  followUp() { return false; }
   isWon() { return false; }
-  /** 手詰まり判定（判定できるゲームのみ） */
-  isStuck() { return false; }
+  /** 進み具合の指標（各要素は大きいほど前進）。null なら手詰まり探索をしない */
+  progress() { return null; }
+
+  /** 元に戻さない限りクリアできない（＝これ以上前進できない）状態か */
+  isStuck() { return this.isDeadEnd(); }
+
+  /**
+   * 現在の局面から合法手をたどって、進み具合の指標が1つでも改善する局面に
+   * 到達できるかを探索する。到達できなければ手詰まり。
+   * 探索が上限（局面数・時間）に達した場合は、誤判定を避けるため手詰まりではないとみなす。
+   */
+  isDeadEnd(limit = 2500, timeMs = 60) {
+    const base = this.progress();
+    if (!base || this.isWon()) return false;
+    const start = this.saveState();
+    const notify = this.notify;
+    const log = this.moveLog;
+    this.notify = () => {};
+    const visited = new Set([this.stateKey()]);
+    const stack = [start];
+    let nodes = 0;
+    let dead = true;
+    const t0 = performance.now();
+    try {
+      search: while (stack.length) {
+        const s = stack.pop();
+        if (++nodes > limit || performance.now() - t0 > timeMs) {
+          dead = false;
+          break;
+        }
+        this.loadState(s);
+        for (const mv of this.legalMoves()) {
+          this.loadState(s);
+          if (!this.applyMove(mv)) continue;
+          if (this.isWon() || this.progress().some((v, k) => v > base[k])) {
+            dead = false;
+            break search;
+          }
+          const key = this.stateKey();
+          if (!visited.has(key)) {
+            visited.add(key);
+            stack.push(this.saveState());
+          }
+        }
+      }
+    } finally {
+      this.loadState(start);
+      this.notify = notify;
+      this.moveLog = log;
+    }
+    return dead;
+  }
+
+  legalMoves() {
+    const moves = [];
+    for (const p of this.piles) {
+      if (p.kind === 'stock') moves.push({ tap: true, p, i: p.cards.length - 1 });
+    }
+    for (const p of this.piles) {
+      for (let i = 0; i < p.cards.length; i++) {
+        if (!this.canDrag(p, i)) continue;
+        for (const t of this.piles) if (t !== p && this.canDrop(p, i, t)) moves.push({ p, i, t });
+      }
+    }
+    return moves;
+  }
+
+  applyMove(mv) {
+    if (mv.tap) {
+      if (this.tap(mv.p, mv.i) !== true) return false;
+    } else {
+      this.drop(mv.p, mv.i, mv.t);
+    }
+    this.normalize();
+    for (let k = 0; k < 60 && this.followUp(); k++) this.normalize();
+    return true;
+  }
+
+  faceDownCount(piles = this.piles) {
+    let n = 0;
+    for (const p of piles) if (p.kind !== 'stock') for (const c of p.cards) if (!c.faceUp) n++;
+    return n;
+  }
+  cardCount(piles) { return piles.reduce((a, p) => a + p.cards.length, 0); }
   canAutoComplete() { return false; }
   saveExtra() { return null; }
   loadExtra() {}
