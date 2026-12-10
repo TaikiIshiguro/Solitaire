@@ -3,6 +3,7 @@
 // 'compact' : 小さいカード用（大きな数字とマークで判別しやすくする）
 
 import { RANK_LABEL, isRed } from './cards.js';
+import { courtBody } from './courtSvg.js';
 
 const RED = '#c41f2b';
 const BLACK = '#1b1b1f';
@@ -47,36 +48,14 @@ function normalFace(card) {
   } else if (card.rank <= 10) {
     body = PIPS[card.rank].map(([x, y]) => suitUse(card.suit, x, y, 36, color, y > 140)).join('');
   } else {
-    const tint = isRed(card) ? '#fbe8e4' : '#e7eaf5';
-    body =
-      `<rect x="42" y="36" width="116" height="208" rx="10" fill="${tint}" stroke="${color}" stroke-width="2.5"/>` +
-      `<rect x="48" y="42" width="104" height="196" rx="7" fill="none" stroke="#d2a537" stroke-width="2"/>` +
-      faceEmblem(card.rank, 100, 76) +
-      suitUse(card.suit, 100, 214, 30, color, true) +
-      rankText(label, 100, 176, 92, color);
+    body = courtBody(card);
   }
   return (
     frame() +
+    body +
     corner +
-    `<g transform="rotate(180 100 140)">${corner}</g>` +
-    body
+    `<g transform="rotate(180 100 140)">${corner}</g>`
   );
-}
-
-/** 絵札の飾り（オリジナルの簡易紋章） */
-function faceEmblem(rank, cx, cy) {
-  const gold = '#d2a537';
-  if (rank === 13) {
-    // 王冠
-    return `<path d="M${cx - 26} ${cy + 12}l-4-26 15 13 15-19 15 19 15-13-4 26z" fill="${gold}" stroke="#8a6a1a" stroke-width="2"/>`;
-  }
-  if (rank === 12) {
-    // ティアラ
-    return `<path d="M${cx - 26} ${cy + 10}q26-34 52 0z" fill="${gold}" stroke="#8a6a1a" stroke-width="2"/>` +
-      `<circle cx="${cx}" cy="${cy - 8}" r="6" fill="#fff" stroke="#8a6a1a" stroke-width="2"/>`;
-  }
-  // 羽根飾り
-  return `<path d="M${cx - 18} ${cy + 12}c4-22 20-34 36-34-8 10-14 22-16 34z" fill="${gold}" stroke="#8a6a1a" stroke-width="2"/>`;
 }
 
 function compactFace(card) {
