@@ -112,6 +112,7 @@ export class Game {
     const start = this.saveState();
     const notify = this.notify;
     const log = this.moveLog;
+    this.moveLog = []; // 探索中の仮の移動を、実際の移動アニメーションの順番に混ぜない
     this.notify = () => {};
     const visited = new Set([this.stateKey()]);
     const stack = [start];

@@ -1,7 +1,7 @@
 // 盤面：描画・入力（ドラッグ&ドロップ／タップ）・Undo・自動移動
 //
 // モーションについて
-// - カードの移動は CSS transition（MOVE_MS）で動かす。
+// - カードの移動は CSS transition（MOVE_MS = style.css の .card の transition と同じ値）で動かす。
 // - 1回の操作で複数のカードが別々に動く場合（山札から1枚ずつ配る等）は、
 //   game.moveLog の順に transition-delay をずらして1枚ずつ動かす。
 // - 操作の結果として自動で続く処理（スパイダーの完成列を上がりへ移す等）は
@@ -12,7 +12,7 @@
 import { cardSvg, cardLabel } from './cardSvg.js';
 
 const DRAG_THRESHOLD = 6;
-export const MOVE_MS = 380;
+export const MOVE_MS = 220;
 const STAGGER_MS = 90;
 const STAGGER_TOTAL_MAX = 900;
 
